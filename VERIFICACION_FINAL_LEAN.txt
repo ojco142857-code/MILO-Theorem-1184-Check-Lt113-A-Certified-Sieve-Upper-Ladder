@@ -1,0 +1,17 @@
+VERIFICACION FORMAL LEAN 4.36.0 + MATHLIB — 205_Teorema_1184_Check_Lt113_A_EscaleraSuperiorYMod289_61_8_83
+Fecha local: 2026-12-30 (Honda, Tolima, Colombia)
+LEAN_NUM_THREADS=1 | lean -j 1
+Teorema1184CheckLt113A.lean EXIT_CODE=0
+Teorema1184CheckLt113AVerificado.lean EXIT_CODE=0
+sorry: 0 | sorryAx: 0 | native_decide: 0
+
+=== Salida de #print axioms (Teorema1184CheckLt113AVerificado.lean) ===
+'Teorema1184CheckLt113AVerificado.teorema_1184_check_lt113_a' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Teorema1184CheckLt113AVerificado.motor1_universal_lt57' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Teorema1184CheckLt113AVerificado.motor2_sobrevivientes_exactos_lt57' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Teorema1184CheckLt113AVerificado.motor3_testigos_cuatro_sobrevivientes' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Teorema1184CheckLt113AVerificado.teorema_maestro_1184' depends on axioms: [propext, Classical.choice, Quot.sound]

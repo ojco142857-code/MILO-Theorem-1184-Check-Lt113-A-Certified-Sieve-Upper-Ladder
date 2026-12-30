@@ -1,0 +1,14 @@
+REGISTRO DE COMPILACION LEAN 4.36.0
+Paquete: 205_Teorema_1184_Check_Lt113_A_EscaleraSuperiorYMod289_61_8_83
+Modulos: Teorema1184CheckLt113A.lean, Teorema1184CheckLt113AVerificado.lean
+EXIT_1=0
+EXIT_2=0
+'Teorema1184CheckLt113AVerificado.teorema_1184_check_lt113_a' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Teorema1184CheckLt113AVerificado.motor1_universal_lt57' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Teorema1184CheckLt113AVerificado.motor2_sobrevivientes_exactos_lt57' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Teorema1184CheckLt113AVerificado.motor3_testigos_cuatro_sobrevivientes' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Teorema1184CheckLt113AVerificado.teorema_maestro_1184' depends on axioms: [propext, Classical.choice, Quot.sound]

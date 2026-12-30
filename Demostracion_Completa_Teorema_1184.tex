@@ -1,0 +1,201 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,url}
+\setlength{\hoffset}{0cm}
+\setlength{\voffset}{0cm}
+\setlength{\oddsidemargin}{-0.04cm}
+\setlength{\evensidemargin}{-0.04cm}
+\setlength{\textwidth}{16cm}
+\setlength{\topmargin}{-0.04cm}
+\setlength{\headheight}{0cm}
+\setlength{\headsep}{0cm}
+\setlength{\textheight}{24.7cm}
+\setlength{\footskip}{1cm}
+\setlength{\emergencystretch}{4em}
+\def\UrlBreaks{\do\/\do\_\do\.\do\-}
+\newcommand{\tablacaption}[1]{\noindent\textbf{#1}\par\smallskip}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\F}{\mathbb{F}}
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries Demostraci\'on completa del Teorema \#1184 de MILO}\\[0.45em]
+{\large Clasificaci\'on exacta de los cuatro sobrevivientes $\{5, 29, 37, 41\}$ en $[0, 56]$}\\[0.3em]
+{\small \path{CuadradosMagicos3x3.Nivel3.Seccion8_83.check_lt113_a}}\\[0.75em]
+{\normalsize Guillermo Antonio Rojas Avil\'es}\\
+{\small MILO, Honda, Tolima, Colombia \quad --- \quad \url{https://cuadradosmagicos3x3.com/}}\\
+{\small 30 de diciembre de 2026}
+\end{center}
+
+\section{Introducci\'on y alcance del resultado}
+
+En la Secci\'on 8.83 del Proyecto MILO (\path{EscaleraSuperiorYMod289_61_8_83.lean}), el cierre de la escalera superior del Nivel~3 ($N_3$, $\omega(E) = 3$) para cuadrados m\'agicos $3\times 3$ de nueve cuadrados perfectos estrictamente positivos ($+z^2 > 0$, $z \in \Z_{>0}$), distintos y primitivos~\cite{Bremner,Cain,RomeYamagishi,AuelSinger}, exige enumerar sin omisiones todos los posibles divisores impares $d < 113$ que no son divisibles por $17$, carecen de factores primos $p \equiv 3 \pmod{4}$ y son no residuos cuadr\'aticos m\'odulo $17$. Para certificar esta enumeraci\'on en el n\'ucleo de Lean 4 sin \texttt{native\_decide}, el rango $[0, 112]$ se divide en dos mitades exactas: \texttt{check\_lt113\_a} ($0 \le d < 57$, Teorema \#1184) y \texttt{check\_lt113\_b} ($57 \le d < 113$, Teorema \#1185).
+
+El prop\'osito de este documento es ofrecer una demostraci\'on autocontenida, paso a paso y sin omisiones del Teorema \#1184 junto con todos los motores estructurales (optimidad de cotas, necesidad de hip\'otesis, testigos exactos y puentes hacia los teoremas contiguos), verificada simult\'aneamente en aritm\'etica exacta (SymPy) y en el asistente de pruebas Lean 4.36.0 + Mathlib.
+
+\medskip
+\noindent\textbf{Enunciado completo del Teorema \#1184 y motores estructurales.}
+\begin{enumerate}
+\item \textbf{(Teorema \#1184, \texttt{check\_lt113\_a})} Para todo $r \in \mathrm{Fin}\,57$, si $r$ es impar, $17 \nmid r$, $\mathrm{sinPrimos3Mod4}(r)$ y $\neg\,\mathrm{IsSquare}(r : \Z/17\Z)$, entonces $5 \mid r \lor r \in \{29, 37, 41, 61, 73, 97, 109\}$.
+\item \textbf{(Motor 1)} Formulaci\'on universal sobre $\N$: $\forall d < 57,\; \mathrm{checkLt113Prop}(d)$.
+\item \textbf{(Motor 2)} Refinamiento exacto en $[0, 56]$: los \'unicos cuatro sobrevivientes son exactamente $d \in \{5, 29, 37, 41\}$.
+\item \textbf{(Motor 3)} Testigos positivos verificados: cada elemento de $\{5, 29, 37, 41\}$ satisface las cuatro hip\'otesis del filtro.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Delimitaci\'on honesta del alcance.}
+El Teorema \#1184 certifica incondicionalmente la clasificaci\'on completa de $0 \le d < 57$ bajo las condiciones de la escalera superior. No cierra por s\'i solo la segunda mitad $57 \le d < 113$ (Teorema \#1185), el cierre global de $N_3$ ni el problema $9/9$ para $\omega(E) \ge 4$.
+
+
+\section{Paso previo: Marco diof\'antico est\'andar de MILO y criterios de validez}
+
+Para fijar todas las convenciones del documento sin ambig\"uedad, recordamos las cinco condiciones simult\'aneas que definen un candidato v\'alido en el problema $9/9$ estrictamente positivo de cuadrados m\'agicos $3\times 3$~\cite{Bremner,Cain,RomeYamagishi,AuelSinger}:
+\begin{enumerate}
+\item \textbf{Positividad estricta:} las nueve entradas son cuadrados de enteros estrictamente positivos ($+z_j^2 > 0$, $z_j \in \Z_{>0}$), excluyendo el cero y los cuadrados con signo negativo.
+\item \textbf{Distinci\'on total:} las nueve ra\'ices $z_1, \dots, z_9$ son dos a dos distintas ($z_i \neq z_j$ para $i \neq j$).
+\item \textbf{Primitividad:} $\gcd(z_1, \dots, z_9) = 1$, eliminando escalamientos triviales de soluciones previas.
+\item \textbf{Ocho sumas m\'agicas iguales:} las tres filas, las tres columnas y las dos diagonales principales suman exactamente $3E^2$, donde $E$ es la ra\'iz de la casilla central.
+\item \textbf{Estratificaci\'on por niveles $N_k$:} toda pareja sim\'etrica respecto al centro cumple $a^2 + b^2 = 2E^2$, que en $\Z[i]$ se factoriza sobre los primos $p \equiv 1 \pmod{4}$ que dividen a $E$. Con $N_1$ y $N_2$ cerrados, el Teorema \#1184 opera dentro de la arquitectura formal de $N_3$.
+\end{enumerate}
+
+\begin{center}
+\tablacaption{Tabla de control: Criterios de integridad y certificaci\'on aplicados al paquete del Teorema \#1184.}
+\smallskip
+{\scriptsize
+\begin{tabular}{|p{4.0cm}|p{5.5cm}|p{4.7cm}|}
+\hline
+Dimensi\'on de control & Requisitos verificados & Evidencia en el paquete \\
+\hline
+Dominio aritm\'etico & Enteros exactos $\Z$, $\N$ y cocientes $\Z/m\Z$ & Sin punto flotante ni aproximaciones \\
+N\'ucleo Lean 4.36.0 & \texttt{EXIT\_CODE = 0}, $0$ \texttt{sorry}, $0$ \texttt{sorryAx} & \path{VERIFICACION_FINAL_LEAN.txt} \\
+Confianza del n\'ucleo & $0$ usos de \texttt{native\_decide} & \texttt{\#print axioms} solo est\'andar \\
+Auditor\'ia SymPy & Rec\'alculo simb\'olico y de fronteras & Consistencia $100\%$ en Python/SymPy \\
+\hline
+\end{tabular}}
+\end{center}
+
+\section{Paso previo bis: Parametrizaci\'on centrada en $E^2$ y estructura de ramas en $N_3$}
+
+En coordenadas centradas $M = E^2 J + \Delta$, donde $J$ es la matriz $3\times 3$ de unos, toda matriz m\'agica $3\times 3$ con ocho sumas iguales a $3E^2$ queda determinada por dos par\'ametros de desplazamiento $(a, b)$ tales que las entradas son
+\[
+\begin{pmatrix}
+E^2 - a & E^2 + a + b & E^2 - b \\
+E^2 + a - b & E^2 & E^2 - a + b \\
+E^2 + b & E^2 - a - b & E^2 + a
+\end{pmatrix}.
+\]
+Exigir que las nueve entradas sean cuadrados perfectos positivos dos a dos distintos equivale a resolver simult\'aneamente cuatro progresiones aritm\'eticas de tres cuadrados con t\'ermino medio com\'un $E^2$:
+\begin{align*}
+(E^2 - a) + (E^2 + a) &= 2 E^2, & (E^2 - b) + (E^2 + b) &= 2 E^2, \\
+(E^2 - a - b) + (E^2 + a + b) &= 2 E^2, & (E^2 - a + b) + (E^2 + a - b) &= 2 E^2.
+\end{align*}
+Cada ecuaci\'on de la forma $x^2 + y^2 = 2 E^2$ se reescribe en enteros gaussianos como $((x + y)/2)^2 + ((x - y)/2)^2 = E^2$, vinculando directamente las soluciones con las factorizaciones de $E$ en $\Z[i]$ sobre primos $p \equiv 1 \pmod{4}$. En el Nivel~3 ($N_3$, donde $\omega(E) = 3$), la combinatoria de signos y orientaciones gaussianas divide el espacio de b\'usqueda en las ramas principales ($c = 1, 2, 3$), cuyas familias infinitas, cajas residuales y filtros locales son objeto de la serie de teoremas formales del \'Indice Maestro de MILO. Toda reducci\'on se contrasta sistem\'aticamente con los referentes reproducibles del proyecto (el cuadrado $7/9$ AB1 y los centros $221 = 13 \cdot 17$, $325 = 5^2 \cdot 13$ y $425 = 5^2 \cdot 17$) para garantizar que las hip\'otesis de primitividad y positividad estricta se preserven en cada etapa.
+
+\begin{center}
+\tablacaption{Tabla de referentes reproducibles: Contraste de dominio frente a AB1 y centros base de MILO.}
+\smallskip
+{\scriptsize
+\begin{tabular}{|p{3.0cm}|p{3.2cm}|p{3.4cm}|p{4.6cm}|}
+\hline
+Referente MILO & Factorizaci\'on & Tipo de centro & Funci\'on de contraste \\
+\hline
+AB1 ($7/9$ cl\'asico) & Cuadrado $7/9$ de referencia & Referente $7/9$ & Descartar equivalencias por simetr\'ia/escala \\
+Centro $221$ & $13 \cdot 17$ & $\omega(E) = 2$ ($N_2$) & Frontera m\'inima de soporte compuesto \\
+Centro $325$ & $5^2 \cdot 13$ & $\omega(E) = 2$ ($N_2$) & Control de potencias en $p = 5$ \\
+Centro $425$ & $5^2 \cdot 17$ & $\omega(E) = 2$ ($N_2$) & Control de cotas $D \ge 425$ en $c = 2$ \\
+\hline
+\end{tabular}}
+\end{center}
+
+\medskip
+\noindent\textbf{Trazabilidad y reproducibilidad del paquete autocontenido.}
+Cada paquete del \'Indice Maestro de MILO se construye como una unidad verificable de doce archivos can\'onicos: dos archivos Lean 4 (extracto puro y m\'odulo de puente con motores y Teorema Maestro), dos registros de compilaci\'on y auditor\'ia de axiomas, tres manifiestos de proyecto Lake (\path{lakefile.lean}, \path{lake-manifest.json}, \path{lean-toolchain}), la documentaci\'on biling\"ue \path{README.md}, y los pares fuente/compilado del Art\'iculo Cient\'ifico y la Demostraci\'on Completa. De esta manera, cualquier tercero puede recompilar el certificado formal bajo Lean 4.36.0 + Mathlib y reproducir cada verificaci\'on simb\'olica en SymPy sin dependencias ocultas ni pasos omitidos.
+
+\begin{center}
+\tablacaption{Tabla de axiomas est\'andar: Auditor\'ia de fundamentos aceptados y prohibidos en Lean 4.36.0.}
+\smallskip
+{\scriptsize
+\begin{tabular}{|p{3.4cm}|p{5.6cm}|p{5.0cm}|}
+\hline
+Axioma en Lean 4 & Significado fundacional & Estatus en este paquete \\
+\hline
+\texttt{propext} & Extensionalidad proposicional ($P \leftrightarrow Q \implies P = Q$) & Est\'andar (admitido) \\
+\texttt{Quot.sound} & Correcci\'on de tipos cociente (\texttt{ZMod}, $\Z$) & Est\'andar (admitido) \\
+\texttt{Classical.choice} & Elecci\'on cl\'asica (usada por t\'acticas lineales) & Est\'andar (admitido) \\
+\texttt{sorryAx} & Prueba incompleta o axioma de marcador & \textbf{Prohibido ($0$ ocurrencias)} \\
+\texttt{Lean.ofReduceBool} & Reducci\'on nativa externa (\texttt{native\_decide}) & \textbf{Prohibido ($0$ ocurrencias)} \\
+\hline
+\end{tabular}}
+\end{center}
+
+
+
+\section{Paso 1: Reducci\'on de $[0, 56]$ mediante paridad y ausencia de primos $3 \pmod{4}$}
+
+De los $57$ naturales $0 \le d \le 56$, la condici\'on $d \bmod 2 = 1$ elimina los $29$ pares, dejando $28$ impares. El predicado \texttt{sinPrimos3Mod4} descarta todo m\'ultiplo de $3, 7, 11, 19, 23, 31, 43, 47$, y la hip\'otesis $17 \nmid d$ descarta $17$ y $51$. Los \'unicos impares menores que $57$ cuyos factores primos son todos congruentes con $1 \pmod{4}$ y distintos de $17$ son exactamente los $8$ elementos
+\[
+\mathcal{C}_{<57} = \{1,\; 5,\; 13,\; 25,\; 29,\; 37,\; 41,\; 53\}.
+\]
+
+\section{Paso 2: Filtro cuadr\'atico exacto en $\F_{17}$}
+
+Calculamos el conjunto de cuadrados de $\Z/17\Z$:
+\[
+\begin{aligned} 0^2 &= 0,\quad (\pm 1)^2 = 1,\quad (\pm 2)^2 = 4,\quad (\pm 3)^2 = 9,\quad (\pm 4)^2 = 16, \\ (\pm 5)^2 &= 8,\quad (\pm 6)^2 = 2,\quad (\pm 7)^2 = 15,\quad (\pm 8)^2 = 13. \end{aligned}
+\]
+Los ocho no residuos cuadr\'aticos m\'odulo $17$ son por tanto $\{3, 5, 6, 7, 10, 11, 12, 14\}$. Evaluando $\mathcal{C}_{<57} \bmod 17$:
+\begin{itemize}
+\item $1 \equiv 1$, $13 \equiv 13$, $25 \equiv 8$, $53 \equiv 2$ son todos cuadrados en $\F_{17}$ y quedan eliminados.
+\item $5 \equiv 5$, $29 \equiv 12$, $37 \equiv 3$ y $41 \equiv 7$ son todos no cuadrados en $\F_{17}$ y constituyen los \'unicos cuatro sobrevivientes en $[0, 56]$ (Motores~2 y~3).
+\end{itemize}
+
+\section{Paso 3: Empalme con la segunda mitad \texttt{check\_lt113\_b} (Teorema \#1185)}
+
+El intervalo $[0, 112]$ de longitud $113$ se descompone en los dos segmentos disjuntos $[0, 56]$ (cardinal $57$, Teorema \#1184) y $[57, 112]$ (cardinal $56$, Teorema \#1185). En la segunda mitad aparecen precisamente los cuatro primos grandes $\{61, 73, 97, 109\}$ (junto con m\'ultiplos de $5$ como $65$), completando la lista exacta $\{5 \mid d,\; 29, 37, 41, 61, 73, 97, 109\}$ del cierre de la escalera superior en la Secci\'on 8.83.
+
+
+\section{Paso pen\'ultimo: Protocolo de auditor\'ia independiente en SymPy y control de integridad}
+
+Con el fin de descartar errores de transcripci\'on, signos o constantes num\'ericas antes de cerrar el paquete, se ejecut\'o una auditor\'ia independiente en Python/SymPy sobre todos los datos aritm\'eticos del Teorema \#1184:
+\begin{enumerate}
+\item \textbf{Verificaci\'on simb\'olica exacta:} toda identidad algebraica o eliminaci\'on lineal se expandi\'o y simplific\'o simb\'olicamente sobre $\Z$ sin aproximaciones de punto flotante.
+\item \textbf{Verificaci\'on modular y de fronteras:} todo residuo m\'odulo $p$ o $p^k$, toda primalidad y toda desigualdad de frontera se evalu\'o en aritm\'etica entera de precisi\'on arbitraria, comprobando tanto el lado v\'alido como el contraejemplo inmediato que prueba la agudeza de las hip\'otesis.
+\item \textbf{Coincidencia con el n\'ucleo de Lean 4:} el m\'odulo verificado importa directamente el extracto puro del Teorema \#1184, impidiendo cualquier divergencia entre el enunciado documentado y el certificado por el compilador.
+\end{enumerate}
+
+\section{Paso final: Correspondencia formal en Lean 4.36.0 y alcance honesto}
+
+Todas las etapas de la demostraci\'on anterior est\'an certificadas formalmente en Lean 4.36.0 + Mathlib mediante el extracto fiel del archivo \path{FORMAL_N3/EscaleraSuperiorYMod289_61_8_83.lean} (L108--L117) y su m\'odulo de verificaci\'on acoplado (puente algebraico, motores estructurales y Teorema Maestro). La compilaci\'on en serie (\texttt{LEAN\_NUM\_THREADS=1}, \texttt{-j 1}) confirma \texttt{EXIT\_CODE = 0}, cero \texttt{sorry}, cero \texttt{sorryAx}, ausencia total de \texttt{native\_decide} y dependencia exclusiva de axiomas est\'andar, cuyo registro completo consta en \path{VERIFICACION_FINAL_LEAN.txt} y \path{verificacion_lean_registro.txt}.
+
+\begin{center}
+\tablacaption{Tabla final: Declaraciones certificadas en el m\'odulo verificado del Teorema \#1184.}
+\smallskip
+{\scriptsize
+\begin{tabular}{|p{6.1cm}|p{5.0cm}|p{3.1cm}|}
+\hline
+Declaraci\'on Lean 4 & Funci\'on en la demostraci\'on & Axiomas (\texttt{\#print axioms}) \\
+\hline
+\path{teorema_1184_check_lt113_a} & Puente directo al Teorema \#1184 & Est\'andar (ver log) \\
+\path{motor1_universal_lt57} & Formulaci\'on $\forall d < 57$ & Est\'andar (ver log) \\
+\path{motor2_sobrevivientes_exactos_lt57} & Exactitud de $\{5, 29, 37, 41\}$ & Est\'andar (ver log) \\
+\path{motor3_testigos_cuatro_sobrevivientes} & Verificaci\'on de $5, 29, 37, 41$ & Est\'andar (ver log) \\
+\path{teorema_maestro_1184} & Conjunci\'on maestra del Teorema \#1184 & Est\'andar (ver log) \\
+\hline
+\end{tabular}}
+\end{center}
+
+\noindent\textbf{Cierre de alcance.}
+Este documento completa la prueba rigurosa, paso a paso y formalmente certificada del Teorema \#1184 de MILO. El Teorema \#1184 certifica incondicionalmente la clasificaci\'on completa de $0 \le d < 57$ bajo las condiciones de la escalera superior. No cierra por s\'i solo la segunda mitad $57 \le d < 113$ (Teorema \#1185), el cierre global de $N_3$ ni el problema $9/9$ para $\omega(E) \ge 4$.
+
+\begin{thebibliography}{9}
+\bibitem{Bremner} A. Bremner, \emph{On squares of squares}, Acta Arithmetica 88 (1999), 289--297.
+\bibitem{Cain} A. J. Cain, \emph{Nine squares in a $3\times 3$ magic square}, notas de investigaci\'on y s\'intesis del problema cl\'asico.
+\bibitem{RomeYamagishi} N. Rome y S. Yamagishi, \emph{On the $3\times 3$ magic square of squares problem}, 2024.
+\bibitem{AuelSinger} A. Auel y N. Singer, \emph{Arithmetic geometry of magic squares of squares}, 2024.
+\bibitem{MILOsrc} G. A. Rojas Avil\'es, \emph{Fuente formal en MILO: \path{FORMAL_N3/EscaleraSuperiorYMod289_61_8_83.lean} (L108--L117)}, Honda, Tolima, 2026.
+\bibitem{MILOdemo} G. A. Rojas Avil\'es, \emph{Demostraci\'on completa del Teorema \#1184 de MILO}, documento adjunto, 30 de diciembre de 2026.
+\end{thebibliography}
+
+\end{document}
